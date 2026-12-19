@@ -58,5 +58,74 @@ print("Testing:", len(test_indices))
 
 # Define Image Transformations for Augmentations and Non
 train_transform = transforms.Compose([
-    
+    transforms.Resize((224, 224)),
+    transforms.RandomHorizontalFlip(),
+    transforms.RandomVeritcalFlip(),
+    transforms.RandomRotation(15)
+    transforms.ToTensor(),
+    # Neural networks learn fastest when their inputs are centered near 0 with roughly unit spread
+    transforms.Normalize(
+        mean = [0.485, 0.456, 0.406],
+        std = [0.229, 0.224, 0.225]
+    )
 ])
+
+eval_transform = transforms.Compose([
+    transforms.Resize((224, 224)),
+    transforms.ToTensor(),
+    transforms.Normalize(
+        mean = [0.485, 0.456, 0.406],
+        std = [0.229, 0.224, 0.225]
+    )
+])
+
+# Create Class of Datasets with Binary Labels
+class BinaryLeafDataset(torch.utils.data.Dataset):
+    def __init__(self, root, indices, transform):
+        self.dataset = datasets.ImageFolder(root)
+        self.indices = indices
+        self.transform = transform
+        self.healthy_index = self.dataset.class_to_idx["Healthy Leaves"]
+
+    def __len__(self):
+        return len(self.indicies)
+
+    def __getitem__(self, idx):
+        original_idx = self.indices[idx]
+
+        image, original_label = self.dataset[original_idx]
+
+        label = 0 if original_label == self.healthy_index else 1
+
+        if self.transform:
+            image = self.transform(image) 
+
+        return image, torch.tensor(label, dtype = torch.float32)
+
+# Create training, validation, and testing datasets
+train_dataset = BinaryLeafDataset(
+    dataset_folder, train_indices, train_transform
+)
+
+val_dataset = BinaryLeafDataset(
+    dataset_folder, val_indices, eval_transform
+)
+
+test_dataset = BinaryLeafDataset(
+    dataset_folder, test_indices, eval_transform
+)
+
+# Create DataLoaders
+train_loader = DataLoader(
+    train_dataset, batch_size = 32, shuffle = True
+)
+
+val_loader = DataLoader(
+    val_dataset, batch_size = 32, shuffle = False
+)
+
+test_loader = DataLoader(
+    test_dataset, batch_size = 32, shuffle = False
+)
+
+print("\nDataset Preparation Complete!")
