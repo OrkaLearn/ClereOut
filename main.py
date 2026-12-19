@@ -1,4 +1,4 @@
-# Prepare and Label Dataset
+# --- Prepare and Label Dataset ---
 
 # Import Libraries
 import os
@@ -13,7 +13,7 @@ dataset_folder = "./Niphad Grape Leaf Disease Dataset (NGLD)"
 # Identify Data
 dataset = datasets.ImageFolder(dataset_folder)
 
-print("Original Classes:", dataset.classes)
+print("\nOriginal Classes:", dataset.classes)
 print("Original Class Mapping:", dataset.class_to_idx)
 print("Total Images:", len(dataset))
 
@@ -60,8 +60,8 @@ print("Testing:", len(test_indices))
 train_transform = transforms.Compose([
     transforms.Resize((224, 224)),
     transforms.RandomHorizontalFlip(),
-    transforms.RandomVeritcalFlip(),
-    transforms.RandomRotation(15)
+    transforms.RandomVerticalFlip(),
+    transforms.RandomRotation(15),
     transforms.ToTensor(),
     # Neural networks learn fastest when their inputs are centered near 0 with roughly unit spread
     transforms.Normalize(
@@ -88,7 +88,7 @@ class BinaryLeafDataset(torch.utils.data.Dataset):
         self.healthy_index = self.dataset.class_to_idx["Healthy Leaves"]
 
     def __len__(self):
-        return len(self.indicies)
+        return len(self.indices)
 
     def __getitem__(self, idx):
         original_idx = self.indices[idx]
