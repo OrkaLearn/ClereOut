@@ -129,3 +129,120 @@ test_loader = DataLoader(
 )
 
 print("\nDataset Preparation Complete!")
+
+
+
+# --- Train Model ---
+import torch.nn as nn
+from torchvision.models import resnet18, ResNet18_Weights
+
+# Selects GPU if available, if not, selects cpu as device
+device = torch.device(
+    "cuda" if torch.cuda.is_available() else "cpu"
+)
+
+print("\nUsing Device:", device)
+
+# Load Pretrained ResNet18
+weights = ResNet18_Weights.DEFAULT
+model = resnet18(weights = weights)
+
+# Replace the NN Final Layer (1000 ImageNet Classes to Binary Output)
+model.fc = nn.Linear(model.fc.in_features, 1)
+model = model.to(device)
+
+# Define Loss Function and Optimizer
+criterion = nn.BCEWithLogitsLoss()
+
+optimizer = torch.optim.Adam(
+    model.parameters(),
+    lr = 0.0001
+)
+
+# Training Function
+def train_one_epoch(model, loader):
+    model.train()
+
+    total_loss = 0
+    correct = 0
+    total = 0
+
+    for images, labels in loader:
+        images = images.to(device)
+        labels = labels.to(device)
+
+        optimizer.zero_grad()
+
+        outputs = model(images).squeeze(1)
+
+        loss = criterion(outputs, labels)
+
+        loss.backward()
+        optimizer.step()
+
+        total_loss += loss.item() * images.size(0)
+
+        predictions = (outputs >= 0).float()
+
+        correct += (predictions == labels).sum().item()
+        total += labels.size(0)
+
+    return total_loss / total, correct / total
+
+# Evaluation Function
+def evaluate (model, loader):
+    model.eval()
+
+    total_loss = 0
+    correct = 0
+    total = 0
+
+    with torch.no_grad():
+        for images, labels in loader:
+            images = images.to(device)
+            labels = labels.to(device)
+
+            outputs = model(images).squeeze(1)
+
+            loss = criterion(outputs, labels)
+
+            total_loss += loss.item() * images.size(0)
+
+            predictions = (outputs >= 0).float()
+
+            correct += (predictions == labels).sum().item()
+            total += labels.size(0)
+
+    return total_loss / total, correct / total
+
+# Train the Model
+EPOCHS = 10
+
+for epoch in range(EPOCHS):
+
+    train_loss, train_accuracy = train_one_epoch(
+        model, train_loader
+    )
+
+    val_loss, val_accuracy = evaluate(
+        model, val_loader
+    )
+
+    print(
+        f"\nEpoch {epoch + 1}/{EPOCHS} | "
+        f"Train Loss: {train_loss:.4f} | "
+        f"Train Accuracy: {train_accuracy:.4f} | "
+        f"Evaluation Loss: {val_loss:.4f} | "
+        f"Evaluation Accuracy: {val_accuracy:.4f} | "
+    )
+
+# Evaluate on Previously Unseen Test Data
+test_loss, test_accuracy = evaluate(model, test_loader)
+
+print("\nFinal Test Results:")
+print("Test Loss:", test_loss)
+print("Test Accuracy:", test_accuracy)
+
+# Save the Trained Model
+torch.save(model.state_dict(), "leaf_classifier.pth")
+print("Model Successully Saved!")
